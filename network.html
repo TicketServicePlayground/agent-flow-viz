@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0}canvas{display:block}</style><canvas id="c" width="1080" height="1350"></canvas><script src="kit.js"></script><script>
+// Five agents pass one request along; the camera flies to the one who works. 5 x 2.6 s + 2 s overview.
+const A=[{n:'Приём',c:RE,p:[-250,-10,40],d:'читает: «скрипят тормоза»',f:['whatsapp','сайт','звонок','вопрос','клиент','язык','фото']},{n:'Запись',c:BL,p:[40,-170,-80],d:'нашёл: четверг, 10:00',f:['календарь','мастер','пост 2','чт 10:00','напоминание','перенос','график']},{n:'Склад',c:GR,p:[90,150,60],d:'колодки есть, 2 комплекта',f:['колодки','фильтр','масло','остаток','поставщик','цена','резерв']},{n:'CRM',c:OR,p:[330,-20,-40],d:'карточка клиента создана',f:['клиент','машина','история','сделка','сумма','источник','задача']},{n:'Контроль',c:VI,p:[-30,-10,120],d:'проверено, ответ отправлен',f:['правила','цена','тон','ответ','владелец','журнал','качество']}];
+const ORDER=[0,1,2,3,4],SEG=2.6;
+const V=[];A.forEach((a,k)=>{for(let i=0;i<190;i++){const lb=i<a.f.length,th=lb?(i+.5)/a.f.length*TAU+.12:h(i+k*300)*TAU,z=lb?0:h(i+k*300+77)*2-1,r=lb?158+(i%2)*22:Math.pow(h(i+k*300+33),.7)*175+6,q=Math.sqrt(1-z*z);V.push({k,x:a.p[0]+Math.cos(th)*q*r*1.15,y:a.p[1]+Math.sin(th)*q*r*.8,z:a.p[2]+z*r*.8,s:h(i*3+k)*2.6+1,b:h(i+k*31),l:i<a.f.length?a.f[i]:0})}});
+const CAM=i=>i<0||i>4?{x:20,y:0,z:1.02}:{x:A[i].p[0]*.8,y:A[i].p[1]*.8,z:1.62};
+function state(t){let i=t<13?Math.floor(t/SEG):5,u=i<5?t-i*SEG:t-13;return{i,u}}
+function render(t){t=((t%D)+D)%D;const{i:cur,u}=state(t),act=cur<5?cur:-1,from=CAM(cur===0?5:cur-1),to=CAM(cur),p=io(u/.9),cam={x:mix(from.x,to.x,p),y:mix(from.y,to.y,p),z:mix(from.z,to.z,p)};
+ x.fillStyle='#fff';x.fillRect(0,0,1080,1350);
+ x.save();x.beginPath();x.rect(0,150,1080,730);x.clip();const an=Math.sin(t/D*TAU)*.32,co=Math.cos(an),si=Math.sin(an),pr=(X,Y,Z)=>{const a=X-cam.x,b=Z,xr=a*co-b*si,zr=a*si+b*co,k=900/(900+zr)*cam.z*1.12;return[540+xr*k,520+(Y-cam.y)*k,k]};
+ const H=A.map(a=>pr(...a.p));
+ if(act>=0){const g=x.createRadialGradient(H[act][0],H[act][1],10,H[act][0],H[act][1],420);g.addColorStop(0,A[act].c+'2e');g.addColorStop(1,A[act].c+'00');x.fillStyle=g;x.fillRect(0,150,1080,730)}
+ V.forEach((v,j)=>{const P=pr(v.x,v.y,v.z),on=act<0||v.k===act;v.P=P;x.globalAlpha=on?.34:.13;x.strokeStyle=on?A[v.k].c:'#6b7280';x.lineWidth=on?1.3:.8;x.beginPath();x.moveTo(H[v.k][0],H[v.k][1]);const O2=H[(v.k+1+j%4)%5];if(j%9===0)x.quadraticCurveTo(P[0],P[1],O2[0],O2[1]);else x.lineTo(P[0],P[1]);x.stroke();
+  if(on){const f=(v.b+t*(1+j%3)/D*5)%1;x.globalAlpha=.9*Math.sin(f*Math.PI);const X=mix(P[0],H[v.k][0],f),Y=mix(P[1],H[v.k][1],f),X2=mix(P[0],H[v.k][0],Math.min(1,f+.09)),Y2=mix(P[1],H[v.k][1],Math.min(1,f+.09));Ln([[X,Y],[X2,Y2]],A[v.k].c,2.4)}});
+ V.forEach(v=>{const on=act<0||v.k===act;x.globalAlpha=on?1:.45;O(v.P[0],v.P[1],v.s*v.P[2]*(v.l?1.5:1),v.l?INK:on?A[v.k].c:'#9aa3b2');if(v.l&&on&&act>=0){x.globalAlpha=ez((u-.4)/.5);{const lf=v.P[0]<H[v.k][0]-20;x.font=`600 21px ${MONO}`;const w=x.measureText(v.l).width;R(v.P[0]+(lf?-w-20:10),v.P[1]-15,w+10,30,5,'#ffffffe0');T(v.l,v.P[0]+(lf?-15:15),v.P[1]+7,21,A[v.k].c,600,MONO,lf?'right':'left')}}});x.globalAlpha=1;
+ // handoff
+ if(cur>0&&cur<5&&u<1.1){const a=H[cur-1],b=H[cur],f=io(u/1);for(let j=0;j<14;j++){const g=cl(f*1.35-j*.025),X=mix(a[0],b[0],g),Y=mix(a[1],b[1],g)-Math.sin(g*Math.PI)*70;x.globalAlpha=(1-j/14)*(f<1?1:0);O(X,Y,13-j*.8,A[cur].c)}x.globalAlpha=1}
+ A.map((a,j)=>j).sort((a,b)=>(a===act)-(b===act)).forEach(j=>{const a=A[j],P=H[j],on=j===act,z=on?1+.05*Math.sin(t*TAU/1.25):1;O(P[0],P[1],(on?30:20)*z,'#fff',a.c,on?7:5);O(P[0],P[1],(on?13:8)*z,a.c);x.font=`720 ${on?36:26}px ${SANS}`;const w=x.measureText(a.n).width+(on?44:30),hh=on?62:44;R(P[0]+(on?44:30),P[1]-hh/2,w,hh,8,on?a.c:'#fffffff0',a.c);T(a.n,P[0]+(on?66:45),P[1]+(on?13:9),on?36:26,on?'#fff':INK,720)});
+ x.restore();
+ // offer
+ x.fillStyle='#fff';x.fillRect(0,0,1080,150);T('ИИ-агент для автосервиса',28,72,51,INK,770);T('Один агент, пять шагов до записи',28,118,29,MU);T('$2000',1052,76,60,BL,780,SANS,'right');T('20 рабочих дней',1052,118,27,INK,650,SANS,'right');x.fillStyle=INK;x.fillRect(0,148,1080,3);
+ if(act>=0){const a=A[act],e=ez(u/.35);x.globalAlpha=e;x.fillStyle=a.c;x.fillRect(28,176,7,92);x.font=`650 25px ${SANS}`;R(35,176,x.measureText(a.d).width+40,92,0,'#ffffffd9');T(a.n,54,218,40,INK,740);T(type(a.d,(u-.3)/.9),54,254,25,a.c,650);x.globalAlpha=1}
+ else{R(28,176,350,92,0,'#ffffffd9');x.fillStyle=BL;x.fillRect(28,176,7,92);T('Клиент записан',54,218,40,INK,740);T('один агент, пять шагов',54,254,25,BL,650)}
+ // tabs
+ x.fillStyle=INK;x.fillRect(0,880,1080,2);A.forEach((a,j)=>{const X=j*216,on=j===act,done=cur>j;if(on){x.fillStyle=a.c+'20';x.fillRect(X,882,216,76)}O(X+34,917,9,on||done?a.c:'#fff',a.c);T(a.n,X+54,926,26,on?a.c:INK,on?740:600);x.fillStyle=LN;x.fillRect(X+22,946,172,5);x.fillStyle=a.c;x.fillRect(X+22,946,172*(done?1:on?cl(u/SEG):0),5)});x.fillStyle=LN;x.fillRect(0,958,1080,2);x.fillRect(420,960,2,262);x.fillRect(760,960,2,262);x.fillRect(0,1222,1080,2);
+ // journal
+ T('Журнал',28,996,23,MU,650);A.forEach((a,j)=>{const y=1036+j*41,on=cur>=j;x.globalAlpha=on?1:.22;O(38,y-8,7,a.c);T(['сообщение принято','чт 10:00 занято','колодки в резерве','клиент добавлен','ответ отправлен'][j],58,y,24,INK,560);if(cur>j){O(394,y-8,12,GR);check(394,y-8,6)}x.globalAlpha=1});
+ // activity
+ T('Действия агента',442,996,23,MU,650);const prog=cl(t/13);for(let i=0;i<30;i++){const k=Math.min(4,Math.floor(i/6)),v=20+130*h(i+3)*(.8+.2*Math.sin(t*5+i));x.fillStyle=i/30<prog?A[k].c:'#edf0f6';x.fillRect(442+i*10,1206-v,7,v)}
+ // progress
+ T('Заявка',782,996,23,MU,650);T(Math.round(prog*100)+'%',782,1068,64,INK,780);for(let j=0;j<5;j++)R(782+j*54,1092,48,14,4,cur>j||cur===5?A[j].c:j===act?A[j].c+'66':'#edf0f6');T(cur===5?'готово':'в работе',782,1146,27,cur===5?GR:MU,680);T('в этом примере сам',782,1186,23,MU);
+ cta(t)}
+go()</script>

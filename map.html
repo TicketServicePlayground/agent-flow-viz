@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0}body{background:#000}canvas{display:block}</style><canvas id="c" width="1080" height="1350"></canvas><script src="kit.js"></script><script>
+// System map in agent-cp colours (frontend/src/app/theme.css). 42 s loop: overview 3 s, six zones 6 s each, overview 3 s.
+const DUR=42,ZW=1080,ZH=960,GAP=70,TOP=150;
+const BG='oklch(12% 0 0)',SF='oklch(21.03% 0 0)',S2='oklch(27.4% 0 0)',BD='oklch(34% 0 0)',FG='oklch(99.11% 0 0)',MT='oklch(74% 0 0)',LI='oklch(73.29% 0.1935 120.35)',OG='oklch(82.03% 0.1388 45.88)',PK='oklch(68% 0.1967 354.17)';
+const al=(col,a)=>col.replace(')',` / ${a})`);
+const ZN=[['Каналы','Звонки, почта, чаты, сайт'],['Соцсети и отзывы','Посетители, лайки, комментарии'],['Агенты','Работают вместе, говорят по A2A'],['Память','Как копится и как ищется'],['Серверы и люди','Нагрузка, сигналы, телефоны'],['Модели','Выбор модели и расход токенов']];
+// grid position [col,row] of each zone
+const GP=[[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]],OX=i=>GP[i][0]*(ZW+GAP),OY=i=>GP[i][1]*(ZH+GAP);
+const fit=(s,max,sz,w=600,f=SANS)=>{do{x.font=`${w} ${sz}px ${f}`;if(x.measureText(s).width<=max)break}while(--sz>16);return sz};
+const box=(X,Y,W,H,on,col=LI)=>R(X,Y,W,H,14,on?al(col,.16):SF,on?col:BD,2);
+function wire(p,on,t,col=LI,n=3){Ln(p,on?col:BD,on?3:2);if(!on)return;const L=[];let tot=0;for(let i=1;i<p.length;i++){const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);L.push(d);tot+=d}for(let k=0;k<n;k++){let d=((t*.75+k/n)%1)*tot,i=0;while(i<L.length-1&&d>L[i])d-=L[i++];const f=d/L[i];O(mix(p[i][0],p[i+1][0],f),mix(p[i][1],p[i+1][1],f),6,FG)}}
+const bar=(X,Y,W,H,p,col)=>{R(X,Y,W,H,H/2,S2);if(p>0)R(X,Y,Math.max(H,W*cl(p)),H,H/2,col)};
+const Z=[
+(u,t)=>{ // channels
+ const A=[['Телефон','звонок в текст','«Скрипят тормоза, можно в четверг?»','Заявка','агент «Приём»'],['Почта','письмо и вложение','Счёт № 118 от поставщика, PDF','Счёт','агент «Документы»'],['Мессенджеры','WhatsApp, Telegram','«Сколько стоит замена масла?»','Вопрос о цене','агент «Приём»'],['Сайт','форма и чат','Имя, телефон, Camry 2018','Заявка','агент «Запись»']];
+ A.forEach((a,i)=>{const y=108+i*212,s=i*1.05,on=u>s+.2,p=(u-s-.3)/1.1,hot=u>s&&u<s+2;box(40,y,640,188,hot);T(a[0],66,y+46,34,FG,720);T(a[1],654,y+44,23,MT,500,SANS,'right');
+  if(i===0)for(let k=0;k<48;k++){const v=5+(hot?34:12)*Math.abs(Math.sin(k*.9+t*TAU*1.5)*Math.sin(k*.31+t*TAU*.5));x.fillStyle=hot?LI:al(MT,.6);x.fillRect(66+k*12.2,y+88-v/2,6,v)}
+  else{R(66,y+68,588,42,8,S2);T(['','от: поставщик','новое сообщение','новая заявка'][i],84,y+97,22,MT);T(['','10:42','10:43','10:44'][i],636,y+97,22,MT,500,MONO,'right')}
+  T(type(a[2],on?p:0),66,y+158,fit(a[2],580,27,600),FG,600);const d=u>s+1.3;wire([[680,y+94],[760,y+94]],d&&u<s+3.4,t,LI,1);box(760,y+40,280,108,d);x.globalAlpha=d?1:.35;T(a[3],900,y+84,fit(a[3],250,29,700),FG,700,SANS,'center');T(a[4],900,y+122,22,d?LI:MT,600,SANS,'center');x.globalAlpha=1})},
+(u,t)=>{ // social
+ box(40,108,1000,250);T('Посетители сайта',66,152,30,FG,700);T(String(128+Math.floor(u*2)),1014,156,42,LI,760,SANS,'right');const pt=[];for(let i=0;i<=60;i++)pt.push([66+i*15.8,318-(60+42*Math.sin(i*.35+t*TAU/6)+22*Math.sin(i*.8-t*TAU/3))]);Ln(pt,LI,4);x.lineTo(1014,338);x.lineTo(66,338);x.fillStyle=al(LI,.13);x.fill();
+ [['Просмотры',4210,31],['Лайки',386,4],['Репосты',42,1],['Комментарии',57,1]].forEach(([s,v,k],i)=>{const X=40+i*254;box(X,382,238,150);T(s,X+22,424,25,MT,600);T((v+Math.floor(u*k)).toLocaleString('ru-RU'),X+22,490,48,FG,760);if((u*2+i*.7)%2<.5)O(X+208,472,8,LI)});
+ [['Комментарий','«Сколько стоит диагностика?»','Ответил, позвал в чат',LI],['Отзыв, 2 из 5','«Долго ждал мастера»','Ответ ждёт решения владельца',OG],['Репост','«Советую этот сервис»','Поблагодарил, отметил в CRM',LI]].forEach(([a,b,c2,col],i)=>{const y=558+i*132,on=u>.8+i*1.4,d=ez((u-1.6-i*1.4)/.4);x.globalAlpha=on?1:.3;box(40,y,1000,114,on&&u<2.6+i*1.4,col);T(a,66,y+42,23,MT,600);T(b,66,y+84,29,FG,620);x.globalAlpha=Math.max(d,.0);x.font=`650 25px ${SANS}`;const w=x.measureText(c2).width+36;R(1014-w,y+34,w,48,10,al(col,.2),col);T(c2,1014-w/2,y+66,25,FG,650,SANS,'center');x.globalAlpha=1})},
+(u,t)=>{ // agents: all six work in parallel and pass tasks to each other over A2A
+ const A=[['Звонки, чаты','Приём','Заявка в CRM','разбирает звонок'],['Календарь','Запись','Время и напоминание','ищет время'],['Почта, счета','Документы','Счёт в учёте','сверяет счёт'],['Остатки','Склад','Заказ поставщику','проверяет остаток'],['Отзывы, соцсети','Репутация','Ответ или задача','пишет ответ'],['Все журналы','Контроль','Отчёт владельцу','проверяет ответы']];
+ const M=[[0,1,'найди время на четверг'],[1,3,'нужны колодки на Civic'],[3,2,'закажи ещё, счёт сверь'],[2,5,'счёт выше обычного'],[4,0,'клиент ждёт звонка'],[5,4,'ответ можно публиковать']],k=Math.floor(u)%6,v=u%1,[a,b,m]=M[k],Y=i=>126+i*112;
+ T('Откуда',160,108,24,MT,600,SANS,'center');T('Работают одновременно',500,108,24,LI,650,SANS,'center');T('Куда',905,108,24,MT,600,SANS,'center');
+ A.forEach((r,i)=>{const y=Y(i),c=y+48,hot=i===a||i===b,pr=(u*(.5+i%3*.17)+i*.21)%1;box(40,y,240,96,false);T(r[0],160,c+10,fit(r[0],214,27,600),FG,600,SANS,'center');wire([[280,c],[350,c]],true,t+i*.17,al(LI,.6),1);wire([[650,c],[770,c]],true,t+i*.23,al(LI,.6),1);
+  R(350,y,300,96,14,hot?FG:S2,hot?FG:BD);T(r[1],370,y+38,30,hot?BG:FG,740);T(r[3],370,y+68,22,hot?BG:MT,580);R(370,y+80,260,6,3,hot?al(BG,.2):BD);R(370,y+80,Math.max(6,260*pr),6,3,hot?BG:LI);box(770,y,270,96,false);T(r[2],905,c+10,fit(r[2],244,27,600),FG,600,SANS,'center')});
+ const y1=Y(a)+48,y2=Y(b)+48,p=io(v/.75),q=1-p,bx=770,at=g=>{const h2=1-g;return[h2**3*650+3*h2*h2*g*bx+3*h2*g*g*bx+g**3*650,(h2**3+3*h2*h2*g)*y1+(3*h2*g*g+g**3)*y2]};x.beginPath();x.moveTo(650,y1);x.bezierCurveTo(bx,y1,bx,y2,650,y2);x.strokeStyle=OG;x.lineWidth=5;x.stroke();for(let n=0;n<6;n++){x.globalAlpha=1-n/6;O(...at(cl(p-n*.035)),11-n*1.3,OG)}x.globalAlpha=1;
+ box(40,804,1000,132,true,OG);T('A2A',66,884,46,OG,780);T('агент агенту',66,914,20,MT,560);T(A[a][1]+' → '+A[b][1],236,856,28,FG,720);T('«'+type(m,v/.5)+'»',236,902,29,FG,560);T(String(37+k),1014,872,42,OG,760,SANS,'right');T('сообщений',1014,906,21,MT,560,SANS,'right')},
+(u,t)=>{ // memory
+ const S=['Чаты команды','Звонки','Документы','Скилы и скрипты'],L=[['Текущая задача',.35],['Правила, профиль',.55],['Разговор',.5],['События',.62],['Факты',.74],['Инструкции, скилы',.48],['Общая память',.66],['Архив',.9]],to=[2,3,7,5],k=Math.floor(u/1.5)%4,v=u%1.5;
+ S.forEach((s,i)=>{const y=108+i*126,on=i===k;box(40,y,310,102,on);T(s,195,y+61,fit(s,280,30,650),FG,650,SANS,'center');const ty=108+to[i]*62+26;wire([[350,y+51],[405,y+51],[405,ty],[460,ty]],on,t,LI,3)});
+ L.forEach(([s,p],i)=>{const y=108+i*62,on=i===to[k]&&v>.5;R(460,y,580,52,10,on?al(LI,.18):SF,on?LI:BD);T('L'+i,480,y+35,24,on?LI:MT,700,MONO);T(s,530,y+35,26,FG,600);bar(830,y+20,190,12,p+(on?.05*ez((v-.5)/.6):0),on?LI:al(MT,.7))});
+ box(40,632,1000,300);T('Поиск',66,676,30,FG,720);T(type('колодки для Civic 2019',u/1),170,676,27,LI,600,MONO);
+ const B=[['По словам','и по смыслу'],['100','кандидатов'],['20','после проверки'],['10','карточек']],W=[250,220,220,190];let X=66;B.forEach((b,i)=>{const on=u>1+i*.6,h2=112-i*8,w=W[i];R(X,712+i*4,w,h2,12,on?al(LI,.2-.02*i):S2,on?LI:BD);T(b[0],X+w/2,i?764:760,i?42:27,FG,i?760:650,SANS,'center');T(b[1],X+w/2,i?798:795,i?22:27,i?MT:FG,i?550:650,SANS,'center');X+=w;if(i<3){wire([[X,768],[X+22,768]],on&&u<4,t,LI,1);X+=22}});
+ x.globalAlpha=ez((u-3.6)/.4);T('Ответ со ссылкой на источник: заказ № 204, счёт № 118',66,894,28,FG,650);x.globalAlpha=1},
+(u,t)=>{ // servers and people
+ const load=(s,i)=>.5+.2*Math.sin(s*TAU/6+i*2)+.12*Math.sin(s*TAU/2+i);
+ ['Процессор','Память','Видеокарта'].forEach((s,i)=>{const X=40+i*340,q=i===2?.62+.3*Math.exp(-((u-2.4)**2)/.7):load(u,i),col=q>.85?OG:LI;box(X,108,320,250,q>.85,OG);T(s,X+24,150,27,FG,680);T(Math.round(q*100)+'%',X+24,212,50,col,760);const pt=[];for(let k=0;k<=40;k++){const s2=u-(40-k)*.06,z=i===2?.62+.3*Math.exp(-((s2-2.4)**2)/.7):load(s2,i);pt.push([X+24+k*6.8,338-z*96])}Ln(pt,col,3.5)});
+ box(40,382,1000,112,u>2.4,OG);O(78,438,11,u>2.4?OG:LI);T(u>2.4?'Пик видеокарты 91%: часть запросов ушла в облако':'Все серверы работают',106,448,30,FG,650);T('мониторинг',1014,447,23,MT,600,SANS,'right');
+ T('Уведомления на телефоны сотрудников',40,546,28,MT,650);
+ [['Мастер',['Новая запись','чт 10:00, Civic','тормоза'],LI,.6],['Менеджер',['Новая заявка','Camry, масло','перезвонить'],LI,1.6],['Владелец',['Скидка 50%?','Клиент ждёт','решения'],OG,3]].forEach(([n,m,col,s],i)=>{const X=40+i*340,p=ez((u-s)/.35);wire([[X+160,556],[X+160,572]],u>s-.4&&u<s+1.2,t,col,1);R(X+30,572,260,360,34,BG,p>.5?col:BD,4);R(X+120,588,80,10,5,S2);T(n,X+160,642,29,FG,700,SANS,'center');x.globalAlpha=p;const y=664+(1-p)*24;R(X+46,y,228,152,16,al(col,.2),col);T(m[0],X+62,y+42,fit(m[0],196,27,720),FG,720);T(m[1],X+62,y+82,fit(m[1],196,25),FG,540);T(m[2],X+62,y+118,25,FG,540);if(i===2){const ok=u>4.4;R(X+46,836,108,58,12,S2,BD);T('Да',X+100,874,26,FG,680,SANS,'center');R(X+166,836,108,58,12,ok?FG:S2,ok?FG:BD);T('Нет',X+220,874,26,ok?BG:FG,680,SANS,'center')}else{R(X+46,836,228,58,12,u>s+1.4?LI:S2,u>s+1.4?LI:BD);T(u>s+1.4?'Принято':'Принять',X+160,874,26,u>s+1.4?BG:FG,700,SANS,'center')}x.globalAlpha=1})},
+(u,t)=>{ // models
+ const k=Math.floor(u/2)%3,v=u%2,Q=[['Перенести запись','простой запрос'],['Письмо поставщику','обычный запрос'],['Разобрать договор','сложный запрос']][k],on=v>.9;
+ R(600,96,2,500,1,OG);T('внутри компании',40,112,24,LI,650);T('внешние провайдеры',1040,112,24,OG,650,SANS,'right');
+ box(40,132,500,96,1);T(type(Q[0],v/.6),66,191,32,FG,650);wire([[290,228],[290,268]],v>.5,t,LI,1);
+ R(40,268,500,110,14,FG);T('Классификатор',66,314,31,BG,740);T(v>.7?Q[1]:'определяет сложность',66,354,26,BG,560);
+ const M=[['Своя модель','на вашем сервере',40,440,500],['Быстрая модель','провайдер 1',660,132,380],['Сильная модель','провайдер 2',660,286,380]];
+ wire([[290,378],[290,440]],on&&k===0,t);wire([[540,310],[620,310],[620,197],[660,197]],on&&k===1,t,OG);wire([[540,340],[660,340]],on&&k===2,t,OG);
+ M.forEach(([a,b,X,Y,W],i)=>{const h2=i===k&&on;box(X,Y,W,130,h2,i?OG:LI);T(a,X+26,Y+56,32,FG,700);T(h2?'отвечает':b,X+26,Y+98,25,h2?(i?OG:LI):MT,600)});box(660,440,380,130);T('Резерв',686,496,32,FG,700);T('если провайдер недоступен',686,538,25,MT,560);
+ box(40,620,1000,312);T('Расход токенов, пример',66,664,29,FG,700);T('всё через сильную модель',66,714,25,MT,560);bar(430,696,584,22,1,al(MT,.7));T('с выбором модели',66,762,25,FG,650);bar(430,744,584,22,mix(1,.4,ez(u/2)),LI);
+ ['кеш','сжатие истории','короткий поиск','дневной лимит'].forEach((s,i)=>{const X=66+[0,130,378,632][i],W=[112,230,236,238][i],h2=Math.floor(u/1.5)%4===i;R(X,806,W,56,12,h2?al(LI,.2):S2,h2?LI:BD);T(s,X+W/2,843,25,FG,620,SANS,'center')});T('Лимит на день',66,906,24,MT,600);bar(260,890,640,16,.52+u*.02,LI);T(Math.round(52+u*2)+'%',1014,908,28,FG,700,SANS,'right')}];
+const OV={x:(ZW*2+GAP)/2,y:(ZH*3+GAP*2)/2,z:.3},CAMZ=i=>i<0||i>5?OV:{x:OX(i)+ZW/2,y:OY(i)+ZH/2,z:.985};
+function render(t){t=((t%DUR)+DUR)%DUR;const cur=t<3?-1:t<39?Math.floor((t-3)/6):6,u0=cur<0?t+3:cur>5?t-39:(t-3)%6,A=CAMZ(cur<0?6:cur-1),B=CAMZ(cur),p=cur<0?1:io(u0/1.1),dip=cur>0&&cur<6?Math.sin(p*Math.PI)*.26:0,cam={x:mix(A.x,B.x,p),y:mix(A.y,B.y,p),z:Math.exp(mix(Math.log(A.z),Math.log(B.z),p))*(1-dip)};
+ x.fillStyle=BG;x.fillRect(0,0,1080,1350);x.save();x.beginPath();x.rect(0,TOP,1080,ZH);x.clip();x.translate(540,TOP+ZH/2);x.scale(cam.z,cam.z);x.translate(-cam.x,-cam.y);
+ // internal network: agents, memory, servers and the left part of models
+ const e=26,c1=OX(1),y1=OY(2)-GAP/2,y2=OY(4)+ZH+e,xr=c1+ZW+e,xm=c1+601,ym=OY(5)-GAP/2;x.beginPath();[[-e,y1],[xr,y1],[xr,ym],[xm,ym],[xm,y2],[-e,y2]].forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=al(LI,.045);x.fill();x.setLineDash([22,16]);x.lineDashOffset=-t*38*2;x.strokeStyle=al(LI,.75);x.lineWidth=cam.z<.6?7:3;x.stroke();x.setLineDash([]);
+ const ov=cl((.62-cam.z)/.24);
+ Z.forEach((f,i)=>{const X=OX(i),Y=OY(i);if(Math.abs(X+ZW/2-cam.x)*cam.z>540+ZW/2*cam.z+40||Math.abs(Y+ZH/2-cam.y)*cam.z>ZH/2+ZH/2*cam.z+40)return;x.save();x.translate(X,Y);x.save();x.globalAlpha=1;T(ZN[i][0],40,66,44,FG,760);T(ZN[i][1],1040,64,25,MT,560,SANS,'right');f((((t-3-i*6)%6)+6)%6,t);x.restore();x.restore()});
+ if(ov>0){x.globalAlpha=ov*.8;x.fillStyle=BG;x.fillRect(-2000,-2000,7000,8000);x.globalAlpha=ov;Z.forEach((f,i)=>{const X=OX(i),Y=OY(i),inn=i>1&&i<5,k=Math.floor(t*2)%6===i;R(X,Y,ZW,ZH,50,SF,k?(inn?LI:OG):BD,k?9:5);T(ZN[i][0],X+ZW/2,Y+400,fit(ZN[i][0],980,122,760),FG,760,SANS,'center');ZN[i][1].split(', ').length>1?[ZN[i][1].split(', ').slice(0,2).join(', '),ZN[i][1].split(', ').slice(2).join(', ')].forEach((s,j)=>T(s,X+ZW/2,Y+530+j*96,fit(s,960,78,560),MT,560,SANS,'center')):T(ZN[i][1],X+ZW/2,Y+530,fit(ZN[i][1],980,78,560),MT,560,SANS,'center')});
+  const m=i=>[OX(i)+ZW/2,OY(i)+ZH/2],lk=(a,b,col)=>{x.lineWidth=9;x.strokeStyle=col;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();for(let k=0;k<3;k++){const g=(t*.7+k/3)%1;O(mix(a[0],b[0],g),mix(a[1],b[1],g),17,FG)}};
+  const v=(i,j,col)=>lk([m(i)[0],OY(i)+ZH],[m(j)[0],OY(j)],col),hz=(i,j,col)=>lk([OX(i)+ZW,m(i)[1]],[OX(j),m(j)[1]],col);v(0,2,OG);lk([OX(1)+160,OY(1)+ZH],[OX(2)+ZW-160,OY(2)],OG);hz(2,3,LI);v(2,4,LI);v(3,5,LI);hz(4,5,LI);
+  x.strokeStyle=LI;x.lineWidth=9;x.setLineDash([34,24]);x.lineDashOffset=-t*58*2;x.beginPath();x.moveTo(-90,y1);x.lineTo(ZW*2+GAP+90,y1);x.stroke();x.setLineDash([]);x.globalAlpha=1}
+ x.restore();
+ if(ov>0){x.globalAlpha=ov;T('внешняя',28,TOP+70,25,OG,680);T('сеть',28,TOP+100,25,OG,680);T('внутренняя',28,TOP+396,25,LI,680);T('сеть',28,TOP+426,25,LI,680);x.globalAlpha=1}
+ // offer
+ x.fillStyle=BG;x.fillRect(0,0,1080,TOP);T('ИИ-агент в вашей компании',28,72,50,FG,770);T('Один агент или команда агентов',28,118,29,MT);T('$2000',1052,76,60,LI,780,SANS,'right');T('за агента, 20 рабочих дней',1052,118,25,FG,650,SANS,'right');x.fillStyle=BD;x.fillRect(0,TOP-2,1080,2);
+ // tabs
+ const ty=TOP+ZH;x.fillStyle=BG;x.fillRect(0,ty,1080,1350-ty);x.fillStyle=BD;x.fillRect(0,ty,1080,2);['Каналы','Соцсети','Агенты','Память','Серверы','Модели'].forEach((s,i)=>{const X=i*180,on=i===cur;if(on){x.fillStyle=al(LI,.15);x.fillRect(X,ty+2,180,92)}T(s,X+90,ty+50,28,on?LI:FG,on?740:580,SANS,'center');bar(X+20,ty+70,140,7,cur>i?1:on?u0/6:0,LI)});x.fillStyle=BD;x.fillRect(0,ty+94,1080,2);
+ R(28,1242,440,76,14,FG);x.globalAlpha=.12+.12*Math.sin(t*TAU/3);R(28,1242,440,76,14,LI);x.globalAlpha=1;T('Получить план агента',248,1290,31,BG,730,SANS,'center');T('librocom.com',1050,1274,31,FG,700,SANS,'right');T('Симуляция. Токены оплачиваются отдельно',1050,1308,21,MT,500,SANS,'right')}
+go()</script>
